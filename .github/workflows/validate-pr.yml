@@ -1,0 +1,301 @@
+name: Validate Awesome List
+
+on:
+  pull_request:
+    paths:
+      - 'README.md'
+      - '.github/workflows/validate-pr.yml'
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-readme:
+    name: Validate README hygiene & live links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository (read-only, no persisted credentials)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate formatting, hygiene, deduplication, sorting, and live reachability
+        run: |
+          node --input-type=module - <<'EOF'
+          import { readFileSync } from 'node:fs';
+
+          const readme = readFileSync('README.md', 'utf8');
+          const lines = readme.split(/\r?\n/);
+
+          const NON_LIST_SECTIONS = new Set([
+            'contents',
+            'how to submit',
+            'contributing',
+            'license',
+          ]);
+
+          const FORBIDDEN_PARAMS = new Set([
+            'ref', 'ref_src', 'aff', 'affiliate', 'aff_id', 'affiliate_id',
+            'via', 'partner', 'partner_id', 'promo', 'coupon', 'referral',
+            'fbclid', 'gclid', 'msclkid', 'mc_cid', 'mc_eid', 'igshid',
+          ]);
+
+          const SHORTENER_HOSTS = new Set([
+            'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly',
+            'rb.gy', 'is.gd', 'rebrand.ly', 'shorturl.at', 'cutt.ly',
+          ]);
+
+          const HYPE_PATTERNS = [
+            /!{2,}/,
+            /\b100%\s+guaranteed\b/i,
+            /\bbest\s+in\s+the\s+world\b/i,
+            /\b#1\s+(?:ai|ecommerce|e-commerce|shopify)\b/i,
+            /\bgame[-\s]?changer\b/i,
+          ];
+
+          const errors = [];
+          const warnings = [];
+          const entries = [];
+          const seenEntryUrls = new Map();
+
+          let currentSection = null;
+          let sectionEntries = [];
+
+          function normalizeUrl(raw) {
+            const u = new URL(raw);
+            u.hash = '';
+            u.hostname = u.hostname.toLowerCase();
+            if (u.pathname.length > 1 && u.pathname.endsWith('/')) {
+              u.pathname = u.pathname.slice(0, -1);
+            }
+            return u.toString();
+          }
+
+          function checkUrlClean(raw, lineNo, contextLabel) {
+            if (/^(?:javascript|data):/i.test(raw)) {
+              errors.push(`Line ${lineNo}: Disallowed URI scheme in ${contextLabel}: ${raw}`);
+              return null;
+            }
+            if (raw.startsWith('#') || (!raw.includes('://') && !raw.startsWith('mailto:'))) {
+              return null; // relative repo link or anchor
+            }
+            if (/^http:\/\//i.test(raw)) {
+              errors.push(`Line ${lineNo}: Insecure http:// URL in ${contextLabel} (must use https://): ${raw}`);
+              return null;
+            }
+            let parsed;
+            try {
+              parsed = new URL(raw);
+            } catch {
+              errors.push(`Line ${lineNo}: Invalid URL in ${contextLabel}: ${raw}`);
+              return null;
+            }
+            if (parsed.protocol !== 'https:') {
+              errors.push(`Line ${lineNo}: Non-HTTPS URL in ${contextLabel}: ${raw}`);
+              return null;
+            }
+            const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+            if (SHORTENER_HOSTS.has(host)) {
+              errors.push(`Line ${lineNo}: URL shortener is not allowed (${host}): ${raw}`);
+            }
+            for (const key of parsed.searchParams.keys()) {
+              const lower = key.toLowerCase();
+              if (lower.startsWith('utm_') || FORBIDDEN_PARAMS.has(lower)) {
+                errors.push(`Line ${lineNo}: Affiliate/tracking query parameter "${key}" is forbidden: ${raw}`);
+              }
+            }
+            return parsed.toString();
+          }
+
+          function flushSectionSortCheck() {
+            for (let i = 1; i < sectionEntries.length; i++) {
+              const prev = sectionEntries[i - 1];
+              const curr = sectionEntries[i];
+              if (prev.title.toLowerCase().localeCompare(curr.title.toLowerCase(), 'en') > 0) {
+                errors.push(
+                  `Line ${curr.lineNo}: Entry "${curr.title}" is out of alphabetical order after "${prev.title}" in section "${currentSection}"`
+                );
+              }
+            }
+            sectionEntries = [];
+          }
+
+          for (let i = 0; i < lines.length; i++) {
+            const lineNo = i + 1;
+            const line = lines[i];
+
+            const h2 = line.match(/^##\s+(.+?)\s*$/);
+            if (h2) {
+              flushSectionSortCheck();
+              currentSection = h2[1].trim();
+              continue;
+            }
+
+            // Check every Markdown link on every line for URL hygiene
+            for (const match of line.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
+              checkUrlClean(match[1], lineNo, 'README link');
+            }
+
+            if (!currentSection || NON_LIST_SECTIONS.has(currentSection.toLowerCase())) {
+              continue;
+            }
+
+            if (line.startsWith('- ')) {
+              const m = line.match(/^-\s+\[([^\]]+)\]\(([^)]+)\)\s+-\s+(.+)$/);
+              if (!m) {
+                errors.push(
+                  `Line ${lineNo}: Entry must follow "- [Name](https://...) - Concise factual description." format`
+                );
+                continue;
+              }
+              const [, title, rawUrl, desc] = m;
+              const cleanUrl = checkUrlClean(rawUrl, lineNo, `entry "${title}"`);
+
+              if (desc.length > 160) {
+                errors.push(
+                  `Line ${lineNo}: Description for "${title}" is ${desc.length} chars (max 160)`
+                );
+              }
+              if (desc.length < 15) {
+                errors.push(
+                  `Line ${lineNo}: Description for "${title}" is too short (${desc.length} chars)`
+                );
+              }
+              if (/\bnpx\b/i.test(line)) {
+                errors.push(
+                  `Line ${lineNo}: Do not include raw npx install commands in README list entries ("${title}"); link to official docs instead.`
+                );
+              }
+              for (const pat of HYPE_PATTERNS) {
+                if (pat.test(desc)) {
+                  errors.push(`Line ${lineNo}: Promotional hype detected in description for "${title}"`);
+                }
+              }
+
+              if (cleanUrl) {
+                const norm = normalizeUrl(cleanUrl);
+                if (seenEntryUrls.has(norm)) {
+                  const first = seenEntryUrls.get(norm);
+                  errors.push(
+                    `Line ${lineNo}: Duplicate entry URL ${cleanUrl} (already listed on line ${first.lineNo} as "${first.title}")`
+                  );
+                } else {
+                  seenEntryUrls.set(norm, { lineNo, title });
+                }
+                entries.push({ lineNo, section: currentSection, title, url: cleanUrl });
+              }
+
+              sectionEntries.push({ lineNo, title });
+            }
+          }
+          flushSectionSortCheck();
+
+          if (entries.length === 0) {
+            errors.push('No curated entries were found in README.md');
+          }
+
+          async function checkSingleUrl(entry) {
+            const headers = {
+              'User-Agent': 'Mozilla/5.0 (compatible; GMV-Awesome-Validator/1.0; +https://github.com/gmvdotdev/awesome-ecommerce-ai)',
+              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            };
+
+            async function attempt(method) {
+              const controller = new AbortController();
+              const timer = setTimeout(() => controller.abort(), 12000);
+              try {
+                const res = await fetch(entry.url, {
+                  method,
+                  redirect: 'follow',
+                  signal: controller.signal,
+                  headers,
+                });
+                // Consume/cancel body to release sockets promptly
+                try { await res.body?.cancel(); } catch {}
+                return { ok: true, status: res.status };
+              } catch (err) {
+                return { ok: false, error: err?.cause?.message || err?.message || String(err) };
+              } finally {
+                clearTimeout(timer);
+              }
+            }
+
+            let lastResult;
+            for (let retry = 0; retry < 3; retry++) {
+              if (retry > 0) {
+                await new Promise((r) => setTimeout(r, retry * 1500));
+              }
+              let res = await attempt('HEAD');
+              if (!res.ok || [400, 403, 404, 405, 501].includes(res.status)) {
+                res = await attempt('GET');
+              }
+              lastResult = res;
+              if (res.ok && res.status >= 200 && res.status < 400) {
+                return { entry, state: 'pass', status: res.status };
+              }
+              if (res.ok && (res.status === 404 || res.status === 410)) {
+                return { entry, state: 'fail', reason: `HTTP ${res.status}` };
+              }
+            }
+
+            if (lastResult?.ok && [403, 429, 999].includes(lastResult.status)) {
+              return { entry, state: 'waf-warn', status: lastResult.status };
+            }
+            return {
+              entry,
+              state: 'fail',
+              reason: lastResult?.ok ? `HTTP ${lastResult.status}` : (lastResult?.error || 'Network failure'),
+            };
+          }
+
+          // Bounded concurrency pool (6 workers)
+          const results = [];
+          const queue = [...entries];
+          const workers = Array.from({ length: Math.min(6, queue.length) }, async () => {
+            while (queue.length > 0) {
+              const next = queue.shift();
+              if (!next) break;
+              results.push(await checkSingleUrl(next));
+            }
+          });
+          await Promise.all(workers);
+
+          let passed = 0;
+          let wafWarned = 0;
+          for (const r of results) {
+            if (r.state === 'pass') {
+              passed++;
+            } else if (r.state === 'waf-warn') {
+              wafWarned++;
+              warnings.push(`Line ${r.entry.lineNo}: WAF/rate-limit HTTP ${r.status} on ${r.entry.url} ("${r.entry.title}")`);
+            } else {
+              errors.push(`Line ${r.entry.lineNo}: Dead/unreachable URL (${r.reason}) for "${r.entry.title}": ${r.entry.url}`);
+            }
+          }
+
+          console.log(`Checked ${entries.length} curated entries: ${passed} HTTP 2xx/3xx, ${wafWarned} WAF-warned, ${errors.length} error(s).`);
+          for (const w of warnings) {
+            console.log(`::warning::${w}`);
+          }
+          if (errors.length > 0) {
+            for (const e of errors) {
+              console.error(`::error::${e}`);
+            }
+            process.exit(1);
+          }
+          console.log('ALL CHECKS PASSED.');
+          EOF
