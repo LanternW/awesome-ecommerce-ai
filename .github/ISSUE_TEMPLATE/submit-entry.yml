@@ -1,0 +1,88 @@
+name: Submit an Entry to Awesome E-Commerce AI
+description: Suggest an e-commerce AI tool, MCP server, Agent Skill (SKILL.md), free utility, or dataset without opening a PR ($0, zero affiliate links).
+title: "[Entry] "
+labels: ["submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propose a verified entry for `gmvdotdev/awesome-ecommerce-ai` and editorial review on [gmv.dev](https://gmv.dev).
+        - **100% free ($0)** — no GitHub stars, reciprocal backlinks, or badges required.
+        - Prefer opening a Pull Request directly? See [CONTRIBUTING.md](https://github.com/gmvdotdev/awesome-ecommerce-ai/blob/main/CONTRIBUTING.md).
+
+  - type: input
+    id: name
+    attributes:
+      label: Entry Name
+      placeholder: "e.g., Acme Commerce MCP"
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Canonical URL
+      description: Clean https:// homepage, docs, or repository URL (no affiliate or UTM parameters).
+      placeholder: "https://github.com/org/repo"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: section
+    attributes:
+      label: Target Section
+      options:
+        - Official & Remote MCP Servers
+        - Offline & Local Open-Source MCP Servers
+        - Open-Source E-Commerce Agent Skills (SKILL.md)
+        - Free Browser-Only E-Commerce Calculators & Utilities
+        - Open Datasets, Research Reports & Live Feeds
+    validations:
+      required: true
+
+  - type: textarea
+    id: transport
+    attributes:
+      label: Verified Transport / Install Method
+      description: Document the real transport (Remote Streamable HTTP, Local stdio, CLI, Browser-only) and upstream docs/package link. Never fabricate `npx` commands.
+      placeholder: "Remote Streamable HTTP: https://mcp.example.com/mcp (OAuth 2.1)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: permissions
+    attributes:
+      label: Permissions
+      options:
+        - Read-only
+        - Read & write (approval-gated)
+        - Read & write
+        - Not applicable (dataset / browser calculator)
+    validations:
+      required: true
+
+  - type: input
+    id: pricing
+    attributes:
+      label: License or Public Pricing URL
+      placeholder: "MIT open source — or Free + Pro $29/mo (https://example.com/pricing)"
+    validations:
+      required: true
+
+  - type: input
+    id: description
+    attributes:
+      label: Concise Factual Description (<= 160 chars)
+      placeholder: "Open-source local MCP server for auditing Shopify Liquid templates offline (Read-only)."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Accuracy & Hygiene Confirmation
+      options:
+        - label: Canonical https:// URL with zero affiliate, referral, or UTM tracking parameters.
+          required: true
+        - label: Transport, permissions, and pricing are accurate and publicly verifiable.
+          required: true
