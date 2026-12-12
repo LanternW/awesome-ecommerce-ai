@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contribution Guidelines (CONTRIBUTING.md)
+    url: https://github.com/gmvdotdev/awesome-ecommerce-ai/blob/main/CONTRIBUTING.md
+    about: Read formatting, alphabetical ordering, and supply-chain verification rules before opening a PR.
+  - name: Submit via Web Form (gmv.dev/submit)
+    url: https://gmv.dev/submit
+    about: Submit an e-commerce AI tool, MCP server, or Agent Skill directly on gmv.dev ($0).
+  - name: Report a Listing Correction
+    url: https://github.com/gmvdotdev/.github/issues/new?template=report-correction.yml
+    about: Report outdated pricing, permission flags, or broken links on gmv.dev.
