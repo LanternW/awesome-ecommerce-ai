@@ -20,6 +20,7 @@ Every entry links to a real, publicly verifiable project or documentation page w
 ## Official & Remote MCP Servers
 
 - [Adyen MCP Server](https://github.com/Adyen/adyen-mcp) - Official Adyen MCP server for inspecting payment sessions, webhooks, payout accounts, and checkout APIs (Read & write).
+- [AI ToolsHub Seller Intel MCP](https://github.com/xuan666-lab/seller-ai-mcp) - Remote Streamable HTTP MCP server that estimates Shopify AI support bills, compares seller tools and looks up MCP trust records (Read-only).
 - [Amazon SP-API MCP](https://github.com/amzn/selling-partner-agentic-toolkit) - Official Amazon Selling Partner agentic toolkit for FBA inventory, orders, and settlement reporting (Read-only).
 - [Apify Actors MCP](https://github.com/apify/apify-mcp-server) - Official remote Streamable HTTP MCP server for running e-commerce price scrapers and catalog crawlers (Read-only).
 - [Crossmart MCP](https://github.com/crossmart-io/crossmart) - Remote Streamable HTTP MCP server for managing Crossmart catalogs, listings, and orders from AI agents (Read & write).
