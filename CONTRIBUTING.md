@@ -15,7 +15,8 @@ Thank you for contributing! Every approved entry in `gmvdotdev/awesome-ecommerce
    - [Project Name](https://canonical-url.example) - Concise factual 1-line description (Read-only).
    ```
 4. **Concise factual descriptions (`<= 160` characters):** Keep the text after ` - ` under 160 characters. Describe what the tool actually does without marketing hype, superlatives, or emoji spam.
-5. **E-commerce relevance:** Entries must meaningfully serve e-commerce merchants, storefronts, marketplaces, or commerce developers (Shopify, WooCommerce, Amazon, Etsy, TikTok Shop, payments, fulfillment, shopping feeds, CRO, or analytics).
+5. **Strict E-Commerce-Native Scope Gate:** Entries must be **built specifically for e-commerce** — storefronts, marketplaces, product catalogs, orders, inventory, fulfillment, shopping feeds, PDP/checkout CRO, retail media, or merchant analytics (e.g., Shopify, WooCommerce, Amazon, Etsy, TikTok Shop, BigCommerce, Medusa, Klaviyo, Gorgias).
+   - **Out of scope (will be closed politely):** Horizontal B2B SaaS, generic CRM/lead-scoring tools, general-purpose email verifiers, generic web scrapers without dedicated commerce schemas, or broad horizontal productivity MCPs that merely mention "retail" or "merchants" as one of many use cases.
 
 ---
 
