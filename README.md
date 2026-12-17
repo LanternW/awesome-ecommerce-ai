@@ -87,6 +87,7 @@ Every entry links to a real, publicly verifiable project or documentation page w
 - [Inventory ABC & Reorder Calculator](https://gmv.dev/free-tools/inventory-abc-calculator) - Client-side SKU ABC classification, safety stock, and reorder point planner from CSV exports.
 - [Product Schema & Rich Snippets Checker](https://gmv.dev/free-tools/product-schema-checker) - Instant Product JSON-LD structured data validator checking Google Merchant listing eligibility in the browser.
 - [RFM Customer Segment Calculator](https://gmv.dev/free-tools/rfm-segment-calculator) - Local browser Recency-Frequency-Monetary cohort scorer for identifying VIP, loyal, and at-risk shoppers.
+- [Short-Form Video Ad ROAS & Break-Even CPA Calculator](https://www.spokesx.com/tools/short-form-video-ad-roas-calculator) - Browser-only DTC e-commerce and TikTok Shop video ad ROAS, break-even CPA, creative fatigue refresh, and CSV/JSON UTM calculator (Read-only).
 - [TikTok, Reels & Shorts Safe-Zone Previewer](https://gmv.dev/free-tools/tiktok-safe-zone) - Interactive 9:16 vertical video and static ad overlay checker preventing UI obstruction on TikTok, Reels, and Shorts.
 
 ## Open Datasets, Research Reports & Live Feeds
